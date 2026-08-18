@@ -1,0 +1,14 @@
+# локальные данные синхронизации
+server/data/
+# node
+node_modules/
+react/dist/
+# godot
+godot/.godot/
+*.import
+# тесты-скрипты godot
+godot/test_*.gd
+godot/test_*.gd.uid
+# системы
+.DS_Store
+Thumbs.db

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Учёт подписок</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>Учёт подписок</h1>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="btnTheme" title="Переключить тему">🌙</button>
+      <button class="btn btn-primary" id="btnAdd">+ Добавить</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="subscriptions">Подписки</button>
+  <button class="tab" data-tab="calendar">Календарь</button>
+  <button class="tab" data-tab="stats">Статистика</button>
+  <button class="tab" data-tab="reports">Отчёты</button>
+  <button class="tab" data-tab="settings">Настройки</button>
+</nav>
+
+<main class="container">
+  <section id="view-subscriptions" class="view active">
+    <div class="summary">
+      <div class="summary-block">
+        <div class="summary-label">В <span id="sumMonthName"></span></div>
+        <div class="summary-value" id="sumMonth">0 ₽</div>
+        <div class="summary-sub" id="sumMonthExtra"></div>
+      </div>
+      <div class="summary-block">
+        <div class="summary-label">В год</div>
+        <div class="summary-value" id="sumYear">0 ₽</div>
+        <div class="summary-sub" id="sumYearExtra"></div>
+      </div>
+      <div class="summary-block">
+        <div class="summary-label">Активных подписок</div>
+        <div class="summary-value" id="sumCount">0</div>
+        <div class="summary-sub" id="sumCountPaused"></div>
+      </div>
+      <div class="summary-block summary-next">
+        <div class="summary-label">Ближайшее списание</div>
+        <div class="summary-next-line" id="sumNext">—</div>
+        <div class="summary-sub" id="sumNextIn"></div>
+      </div>
+    </div>
+
+    <div class="budget-bar hidden" id="budgetBar">
+      <div class="budget-label" id="budgetLabel"></div>
+      <div class="budget-track"><div class="budget-fill" id="budgetFill"></div></div>
+    </div>
+
+    <div class="reminder-banner hidden" id="reminderBanner"></div>
+
+    <div class="upcoming">
+      <h2>Ближайшие платежи</h2>
+      <ul class="upcoming-list" id="upcomingList"></ul>
+    </div>
+
+    <div class="subs-head">
+      <h2>Подписки</h2>
+      <div class="filter-row">
+        <select id="filterStatus">
+          <option value="all">Все статусы</option>
+          <option value="active">Активны</option>
+          <option value="paused">Приостановлены</option>
+          <option value="cancelled">Отменены</option>
+        </select>
+        <select id="filterCategory"></select>
+      </div>
+    </div>
+    <div class="subs-list" id="subsList"></div>
+    <div class="empty hidden" id="emptyState">Подписок пока нет.<br>Нажмите «+ Добавить», чтобы создать первую.</div>
+  </section>
+
+  <section id="view-calendar" class="view">
+    <div class="cal-head">
+      <button class="btn" id="calPrev">←</button>
+      <div class="cal-title" id="calTitle"></div>
+      <button class="btn" id="calNext">→</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend" id="calLegend"></div>
+    <div class="cal-selected hidden" id="calSelected">
+      <h3 id="calSelectedTitle"></h3>
+      <ul id="calSelectedList"></ul>
+    </div>
+    <div class="upcoming">
+      <h2>Ближайшие платежи</h2>
+      <ul class="upcoming-list" id="upcomingListCal"></ul>
+    </div>
+  </section>
+
+  <section id="view-stats" class="view">
+    <h2>Расходы по категориям в месяц</h2>
+    <div id="statsCategories"></div>
+    <h2>Статусы</h2>
+    <div id="statsStatuses"></div>
+    <h2>Доля периодов оплаты</h2>
+    <div id="statsPeriods"></div>
+  </section>
+
+  <section id="view-reports" class="view">
+    <h2>Предупреждения о росте стоимости</h2>
+    <div id="reportsWarnings"></div>
+    <h2>По месяцам (12 месяцев)</h2>
+    <div id="reportsMonths"></div>
+    <h2>Итого за 12 месяцев</h2>
+    <div id="reportsYear"></div>
+    <h2>Расходы по участникам</h2>
+    <div id="reportsMembers"></div>
+  </section>
+
+  <section id="view-settings" class="view">
+    <h2>Облачная синхронизация</h2>
+    <div class="settings-group sync-group">
+      <label><input type="checkbox" id="syncEnabled"> Включить синхронизацию</label>
+      <input type="text" id="syncUrl" placeholder="http://localhost:3001" style="width:200px">
+      <input type="text" id="syncFamily" placeholder="family1" style="width:120px">
+      <button class="btn" id="btnSync">Синхронизировать сейчас</button>
+      <div id="syncStatus" style="font-size:.8rem;color:var(--muted);width:100%"></div>
+    </div>
+    <h2>Участники семейного бюджета</h2>
+    <div class="settings-group">
+      <input type="text" id="memberName" placeholder="Имя участника" style="width:180px">
+      <button class="btn" id="btnAddMember">Добавить</button>
+      <div id="membersList" style="width:100%"></div>
+    </div>
+    <h2>Импорт банковской выписки</h2>
+    <div class="settings-group">
+      <button class="btn" id="btnImportBank">Импорт CSV из банка</button>
+      <input type="file" id="bankFile" accept=".csv,.txt" hidden>
+      <button class="btn btn-ghost" id="btnSampleBank">Пример выписки</button>
+      <div style="width:100%;font-size:.8rem;color:var(--muted)">Формат: колонки «дата», «описание», «сумма» (разделители ; , или таб). Повторяющиеся платежи будут найдены автоматически.</div>
+    </div>
+    <h2>Данные</h2>
+    <div class="settings-group">
+      <button class="btn" id="btnExportCsv">Экспорт в CSV</button>
+      <button class="btn" id="btnExportJson">Резервная копия (JSON)</button>
+      <button class="btn" id="btnImportJson">Импорт из JSON</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+      <button class="btn btn-ghost" id="btnDemo">Загрузить примеры</button>
+      <button class="btn btn-danger" id="btnClear">Очистить всё</button>
+    </div>
+    <h2>Бюджет на месяц</h2>
+    <div class="settings-group">
+      <input type="number" id="monthlyBudget" min="0" step="100" placeholder="0 — без лимита" style="width:180px">
+      <label style="font-size:.85rem;color:var(--muted)">в валюте по умолчанию</label>
+      <div style="width:100%;font-size:.8rem;color:var(--muted)" id="budgetHint"></div>
+    </div>
+    <h2>Telegram-бот</h2>
+    <div class="settings-group">
+      <p style="width:100%;font-size:.85rem;color:var(--muted);margin:0 0 8px">Напоминания о списаниях и управление подписками прямо в Telegram. Привяжи бота к семье по коду:</p>
+      <button class="btn" id="btnBotCode">Получить код для Telegram</button>
+      <div id="botCodeOut" style="width:100%;font-size:.9rem"></div>
+    </div>
+    <h2>Напоминания</h2>
+    <div class="settings-group">
+      <label>Напоминать о списании за
+        <select id="reminderDays">
+          <option value="1">1 день</option>
+          <option value="3" selected>3 дня</option>
+          <option value="7">7 дней</option>
+        </select>
+      </label>
+    </div>
+    <h2>Валюта по умолчанию</h2>
+    <div class="settings-group">
+      <label><input type="radio" name="defCur" value="₽" checked> ₽ Рубль</label>
+      <label><input type="radio" name="defCur" value="$"> $ Доллар</label>
+      <label><input type="radio" name="defCur" value="€"> € Евро</label>
+    </div>
+  </section>
+</main>
+
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Новая подписка</h2>
+    <form id="subForm">
+      <input type="hidden" id="fId">
+      <label>Название
+        <input type="text" id="fName" required maxlength="60" placeholder="Например, Музыка">
+      </label>
+      <div class="form-row">
+        <label>Цена
+          <input type="number" id="fPrice" required min="0" step="0.01" placeholder="299">
+        </label>
+        <label>Валюта
+          <select id="fCurrency"></select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Период оплаты
+          <select id="fPeriod">
+            <option value="week">Неделя</option>
+            <option value="month" selected>Месяц</option>
+            <option value="quarter">Квартал</option>
+            <option value="year">Год</option>
+          </select>
+        </label>
+        <label>Категория
+          <select id="fCategory"></select>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Дата следующего списания
+          <input type="date" id="fDate" required>
+        </label>
+        <label>Статус
+          <select id="fStatus">
+            <option value="active">Активна</option>
+            <option value="paused">Приостановлена</option>
+            <option value="cancelled">Отменена</option>
+          </select>
+        </label>
+      </div>
+      <label>Участник
+        <select id="fMember"></select>
+      </label>
+      <label>Цвет
+        <div class="color-row" id="colorRow"></div>
+      </label>
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+        <button type="button" class="btn" id="btnCancelModal">Отмена</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<div class="modal-overlay hidden" id="importOverlay">
+  <div class="modal">
+    <h2>Обнаруженные повторяющиеся платежи</h2>
+    <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px">Отметьте платежи, которые нужно добавить как подписки.</p>
+    <div id="importList"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="btnImportAll">Выбрать все</button>
+      <button class="btn btn-primary" id="btnImportAdd">Добавить выбранные</button>
+      <button class="btn" id="btnImportCancel">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
